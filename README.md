@@ -87,8 +87,9 @@ yubi-challenge-3/
 │   ├── metrics.py             # Sharpe, Sortino, MaxDD, markout, latency percentiles
 │   ├── invariants.py          # Runtime & post-run invariant verification suite
 │   ├── cli.py                 # CLI entrypoint (`run`, `tournament`, `benchmark`, `serve`)
-│   ├── api.py                 # FastAPI REST endpoints
-│   ├── static/index.html      # Minimal interactive tournament & replay UI
+│   ├── live.py                # Stateful live arena & standalone quoting session wrapper
+│   ├── api.py                 # FastAPI REST endpoints (batch, live arena, agent quote API)
+│   ├── static/index.html      # Minimal interactive tournament, live injection & replay UI
 │   └── agents/
 │       ├── base.py            # BaseMarketMaker + `apply_risk_guardrails`
 │       ├── adaptive_mm.py     # Flagship AdaptiveToxicityMM agent

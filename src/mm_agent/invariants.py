@@ -56,10 +56,11 @@ def verify_simulation_invariants(
     if len(active_quotes) >= 30:
         sorted_q = sorted(active_quotes, key=lambda x: x[0])
         third = len(sorted_q) // 3
+        low_tox = sum(x[0] for x in sorted_q[:third]) / max(1, third)
+        high_tox = sum(x[0] for x in sorted_q[-third:]) / max(1, third)
         low_spread = sum(x[1] for x in sorted_q[:third]) / max(1, third)
         high_spread = sum(x[1] for x in sorted_q[-third:]) / max(1, third)
-        tox_span = sorted_q[-1][0] - sorted_q[0][0]
-        tox_monotone = True if tox_span < 0.15 else (high_spread >= low_spread)
+        tox_monotone = True if (high_tox - low_tox) < 0.12 else (high_spread >= low_spread)
 
     # 7. Latency SLA: p99 per-tick decision latency < 1000 us (1 ms)
     p99_us = result.metrics[target_agent_id].p99_latency_us

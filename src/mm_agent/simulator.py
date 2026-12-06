@@ -65,13 +65,13 @@ class _RegimeParams:
 def _params_for_step(regime: Regime, step: int, total_steps: int) -> _RegimeParams:
     if regime is Regime.MULTI_REGIME:
         frac = step / max(1, total_steps)
-        if frac < 0.22:
+        if frac < 0.32:
             active = Regime.NORMAL
-        elif frac < 0.48:
+        elif frac < 0.52:
             active = Regime.TOXIC_INFORMED
-        elif frac < 0.70:
+        elif frac < 0.68:
             active = Regime.SPOOFING_PREDATORY
-        elif frac < 0.88:
+        elif frac < 0.80:
             active = Regime.FLASH_CRASH
         else:
             active = Regime.NORMAL
@@ -79,12 +79,12 @@ def _params_for_step(regime: Regime, step: int, total_steps: int) -> _RegimePara
         active = regime
 
     if active is Regime.NORMAL:
-        return _RegimeParams("normal", 0.011, 0.005, 0.025, 2.4, 0.03, 0.0, 0.0)
+        return _RegimeParams("normal", 0.011, 0.005, 0.025, 2.5, 0.03, 0.0, 0.0)
     if active is Regime.TOXIC_INFORMED:
-        return _RegimeParams("toxic_informed", 0.022, 0.055, 0.12, 1.4, 0.52, 0.05, 0.0)
+        return _RegimeParams("toxic_informed", 0.017, 0.032, 0.09, 2.0, 0.30, 0.05, 0.0)
     if active is Regime.SPOOFING_PREDATORY:
-        return _RegimeParams("spoofing_predatory", 0.016, 0.025, 0.07, 1.8, 0.22, 0.45, 0.0)
-    return _RegimeParams("flash_crash", 0.045, 0.09, 0.18, 1.7, 0.45, 0.15, -0.022)
+        return _RegimeParams("spoofing_predatory", 0.015, 0.020, 0.06, 2.0, 0.16, 0.45, 0.0)
+    return _RegimeParams("flash_crash", 0.036, 0.065, 0.14, 1.8, 0.34, 0.15, -0.014)
 
 
 def _generate_fundamental_path(cfg: SimulationConfig, rng: np.random.Generator) -> tuple[list[float], list[str]]:

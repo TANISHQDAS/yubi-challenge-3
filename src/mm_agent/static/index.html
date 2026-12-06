@@ -196,6 +196,22 @@
     <span class="status-line" id="status-line"></span>
   </form>
 
+  <div class="controls" id="live-bar" style="padding:8px 14px; gap:8px; align-items:center;">
+    <span style="font-size:11px; font-weight:600; text-transform:uppercase; color:var(--muted); margin-right:4px;">Live Arena:</span>
+    <button type="button" class="btn" id="btn-live-start">Start Live</button>
+    <button type="button" class="btn" id="btn-live-play" disabled>Play</button>
+    <button type="button" class="btn" id="btn-live-step" disabled>+10 Steps</button>
+    <span style="width:1px; height:20px; background:var(--border); margin:0 4px;"></span>
+    <span style="font-size:11px; color:var(--muted);">Inject Flow:</span>
+    <button type="button" class="btn live-inj" data-inj="toxic_buy" disabled>Toxic Buy</button>
+    <button type="button" class="btn live-inj" data-inj="toxic_sell" disabled>Toxic Sell</button>
+    <button type="button" class="btn live-inj" data-inj="spoof_bid" disabled>Spoof Bid</button>
+    <button type="button" class="btn live-inj" data-inj="spoof_ask" disabled>Spoof Ask</button>
+    <button type="button" class="btn live-inj" data-inj="crash_sell" disabled>Crash Wave</button>
+    <button type="button" class="btn live-inj" data-inj="noise_burst" disabled>Noise Burst</button>
+    <span class="status-line" id="live-status">Batch mode</span>
+  </div>
+
   <div class="kpi-grid">
     <div class="kpi"><div class="k-label">AMMA Net PnL</div><div class="k-val" id="kpi-pnl">-</div></div>
     <div class="kpi"><div class="k-label">Sharpe Ratio</div><div class="k-val" id="kpi-sharpe">-</div></div>
@@ -667,13 +683,88 @@ async function runBenchmark() {
 
 document.getElementById("sim-form").addEventListener("submit", (e) => {
   e.preventDefault();
+  stopLivePlay();
   runTournament();
 });
 document.getElementById("btn-rand").addEventListener("click", () => {
+  stopLivePlay();
   document.getElementById("seed").value = Math.floor(Math.random() * 10000) + 1;
   runTournament();
 });
 document.getElementById("btn-bench").addEventListener("click", runBenchmark);
+
+let liveSessionId = null;
+let liveTimer = null;
+let liveInFlight = false;
+
+function setLiveButtons(enabled) {
+  document.getElementById("btn-live-play").disabled = !enabled;
+  document.getElementById("btn-live-step").disabled = !enabled;
+  document.querySelectorAll(".live-inj").forEach((b) => { b.disabled = !enabled; });
+}
+
+function stopLivePlay() {
+  if (liveTimer) {
+    clearInterval(liveTimer);
+    liveTimer = null;
+  }
+  document.getElementById("btn-live-play").textContent = "Play";
+}
+
+async function startLiveSession() {
+  stopLivePlay();
+  const resp = await fetch("/api/live/start", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      regime: document.getElementById("regime").value,
+      seed: parseInt(document.getElementById("seed").value, 10),
+      max_inventory: parseInt(document.getElementById("max_inv").value, 10),
+      toxicity_sensitivity: parseFloat(document.getElementById("tox_sens").value),
+      warmup_steps: 25,
+    }),
+  });
+  const data = await resp.json();
+  liveSessionId = data.session_id;
+  window.__lastData = data;
+  renderData(data);
+  setLiveButtons(true);
+  document.getElementById("live-status").textContent = `Live #${liveSessionId} · step ${data.step}`;
+}
+
+async function stepLiveSession(count = 10, injectAction = null) {
+  if (!liveSessionId || liveInFlight) return;
+  liveInFlight = true;
+  try {
+    const resp = await fetch("/api/live/step", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ session_id: liveSessionId, count, inject_action: injectAction }),
+    });
+    const data = await resp.json();
+    window.__lastData = data;
+    renderData(data);
+    const injNote = injectAction ? ` [injected: ${injectAction}]` : "";
+    document.getElementById("live-status").textContent = `Live #${liveSessionId} · step ${data.step}${injNote}`;
+  } finally {
+    liveInFlight = false;
+  }
+}
+
+document.getElementById("btn-live-start").addEventListener("click", startLiveSession);
+document.getElementById("btn-live-step").addEventListener("click", () => stepLiveSession(10, null));
+document.getElementById("btn-live-play").addEventListener("click", () => {
+  if (liveTimer) {
+    stopLivePlay();
+  } else {
+    document.getElementById("btn-live-play").textContent = "Pause";
+    liveTimer = setInterval(() => stepLiveSession(5, null), 220);
+  }
+});
+document.querySelectorAll(".live-inj").forEach((btn) => {
+  btn.addEventListener("click", () => stepLiveSession(4, btn.getAttribute("data-inj")));
+});
+
 window.addEventListener("resize", () => {
   if (window.__lastData) renderData(window.__lastData);
 });
