@@ -1,0 +1,683 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Adversarial Market-Making Workbench</title>
+  <style>
+    :root {
+      --bg: #f6f7f9;
+      --surface: #ffffff;
+      --border: #dfe3ea;
+      --text: #111827;
+      --muted: #6b7280;
+      --blue: #1d4ed8;
+      --green: #15803d;
+      --red: #b91c1c;
+      --amber: #b45309;
+      --slate: #475569;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 20px 24px 40px;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--sans);
+      font-size: 13px;
+      line-height: 1.45;
+    }
+    .container { max-width: 1360px; margin: 0 auto; }
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 12px;
+      margin-bottom: 16px;
+    }
+    h1 { font-size: 18px; font-weight: 600; margin: 0; letter-spacing: -0.01em; }
+    .subtitle { color: var(--muted); font-size: 12px; }
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: flex-end;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 12px 14px;
+      margin-bottom: 16px;
+    }
+    .field { display: flex; flex-direction: column; gap: 4px; }
+    .field label { font-size: 11px; color: var(--muted); font-weight: 500; text-transform: uppercase; letter-spacing: 0.03em; }
+    .field input, .field select {
+      height: 32px;
+      padding: 4px 8px;
+      border: 1px solid var(--border);
+      border-radius: 3px;
+      background: #fff;
+      font-family: var(--mono);
+      font-size: 12px;
+      color: var(--text);
+    }
+    .btn {
+      height: 32px;
+      padding: 0 14px;
+      border: 1px solid var(--border);
+      border-radius: 3px;
+      background: #fff;
+      color: var(--text);
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+    }
+    .btn:hover { background: #f1f5f9; }
+    .btn-primary {
+      background: #111827;
+      border-color: #111827;
+      color: #fff;
+    }
+    .btn-primary:hover { background: #1f2937; }
+    .btn:disabled { opacity: 0.55; cursor: wait; }
+    .status-line {
+      margin-left: auto;
+      font-family: var(--mono);
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+    .kpi {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 10px 12px;
+    }
+    .kpi .k-label { font-size: 11px; color: var(--muted); text-transform: uppercase; }
+    .kpi .k-val { font-family: var(--mono); font-size: 18px; font-weight: 600; margin-top: 4px; font-variant-numeric: tabular-nums; }
+    .pos { color: var(--green); }
+    .neg { color: var(--red); }
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 12px 14px;
+      margin-bottom: 16px;
+    }
+    .panel-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+    }
+    .panel-title { font-size: 13px; font-weight: 600; margin: 0; }
+    .panel-meta { font-family: var(--mono); font-size: 11px; color: var(--muted); }
+    .grid-2 { display: grid; grid-template-columns: 1.35fr 1fr; gap: 16px; }
+    .grid-2-eq { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    .legend { display: flex; flex-wrap: wrap; gap: 12px; font-size: 11px; color: var(--muted); }
+    .legend span { display: inline-flex; align-items: center; gap: 5px; }
+    .swatch { width: 10px; height: 2px; display: inline-block; }
+    svg.chart { width: 100%; height: 220px; display: block; border-top: 1px solid #f1f5f9; }
+    svg.chart-sm { width: 100%; height: 170px; display: block; border-top: 1px solid #f1f5f9; }
+    table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    th, td {
+      text-align: left;
+      padding: 6px 8px;
+      border-bottom: 1px solid #eef0f4;
+      font-variant-numeric: tabular-nums;
+    }
+    th { font-size: 11px; font-weight: 600; color: var(--muted); text-transform: uppercase; background: #fafbfc; }
+    td.num, th.num { text-align: right; font-family: var(--mono); }
+    td.mono { font-family: var(--mono); }
+    .badge {
+      display: inline-block;
+      padding: 1px 6px;
+      border-radius: 2px;
+      font-family: var(--mono);
+      font-size: 11px;
+      font-weight: 600;
+    }
+    .badge-pass { background: #dcfce7; color: #166534; }
+    .badge-fail { background: #fee2e2; color: #991b1b; }
+    .book-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    @media (max-width: 1024px) {
+      .kpi-grid { grid-template-columns: repeat(3, 1fr); }
+      .grid-2, .grid-2-eq { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <div>
+      <h1>Adversarial Market-Making Workbench</h1>
+      <div class="subtitle">Limit Order Book Simulator · VPIN / OFI / Anti-Spoof Avellaneda-Stoikov Agent</div>
+    </div>
+    <div class="subtitle" id="header-meta">Ready</div>
+  </header>
+
+  <form class="controls" id="sim-form">
+    <div class="field">
+      <label for="regime">Regime</label>
+      <select id="regime">
+        <option value="multi_regime" selected>multi_regime</option>
+        <option value="normal">normal</option>
+        <option value="toxic_informed">toxic_informed</option>
+        <option value="spoofing_predatory">spoofing_predatory</option>
+        <option value="flash_crash">flash_crash</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="steps">Steps</label>
+      <input id="steps" type="number" value="1200" min="200" max="3000" step="100" style="width:84px" />
+    </div>
+    <div class="field">
+      <label for="seed">Seed</label>
+      <input id="seed" type="number" value="42" min="0" max="999999" style="width:84px" />
+    </div>
+    <div class="field">
+      <label for="max_inv">Max |Q|</label>
+      <input id="max_inv" type="number" value="40" min="5" max="200" style="width:72px" />
+    </div>
+    <div class="field">
+      <label for="tox_sens">Tox Sensitivity</label>
+      <input id="tox_sens" type="number" value="1.0" min="0.1" max="3.0" step="0.1" style="width:84px" />
+    </div>
+    <button type="submit" class="btn btn-primary" id="btn-run">Run Tournament</button>
+    <button type="button" class="btn" id="btn-rand">Random Seed</button>
+    <button type="button" class="btn" id="btn-bench">Run 5x5 Benchmark</button>
+    <span class="status-line" id="status-line"></span>
+  </form>
+
+  <div class="kpi-grid">
+    <div class="kpi"><div class="k-label">AMMA Net PnL</div><div class="k-val" id="kpi-pnl">-</div></div>
+    <div class="kpi"><div class="k-label">Sharpe Ratio</div><div class="k-val" id="kpi-sharpe">-</div></div>
+    <div class="kpi"><div class="k-label">Max Drawdown</div><div class="k-val" id="kpi-dd">-</div></div>
+    <div class="kpi"><div class="k-label">Total Fills</div><div class="k-val" id="kpi-fills">-</div></div>
+    <div class="kpi"><div class="k-label">5-Tick Markout</div><div class="k-val" id="kpi-mo">-</div></div>
+    <div class="kpi"><div class="k-label">p99 Decision</div><div class="k-val" id="kpi-lat">-</div></div>
+  </div>
+
+  <div class="grid-2">
+    <div class="panel">
+      <div class="panel-head">
+        <h2 class="panel-title">Cumulative Equity Curves (Head-to-Head)</h2>
+        <div class="legend">
+          <span><i class="swatch" style="background:#1d4ed8"></i>amma</span>
+          <span><i class="swatch" style="background:#059669"></i>vanilla_as</span>
+          <span><i class="swatch" style="background:#b45309"></i>naive_mm</span>
+          <span><i class="swatch" style="background:#dc2626"></i>undercutter</span>
+        </div>
+      </div>
+      <svg id="chart-equity" class="chart"></svg>
+      <div class="panel-meta" id="hover-equity">Hover over chart for step values.</div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-head">
+        <h2 class="panel-title">Tournament Leaderboard</h2>
+        <span class="panel-meta" id="lb-meta"></span>
+      </div>
+      <table>
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Agent</th>
+            <th class="num">Net PnL</th>
+            <th class="num">Sharpe</th>
+            <th class="num">MaxDD</th>
+            <th class="num">Fills</th>
+            <th class="num">Max|Q|</th>
+            <th class="num">MO+5t</th>
+            <th class="num">p99(us)</th>
+          </tr>
+        </thead>
+        <tbody id="lb-body"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="grid-2-eq">
+    <div class="panel">
+      <div class="panel-head">
+        <h2 class="panel-title">Mid-Price &amp; AMMA Quote Envelope</h2>
+        <div class="legend">
+          <span><i class="swatch" style="background:#111827"></i>mid</span>
+          <span><i class="swatch" style="background:#15803d"></i>bid</span>
+          <span><i class="swatch" style="background:#b91c1c"></i>ask</span>
+        </div>
+      </div>
+      <svg id="chart-quotes" class="chart-sm"></svg>
+    </div>
+
+    <div class="panel">
+      <div class="panel-head">
+        <h2 class="panel-title">AMMA Inventory &amp; Hard Bounds</h2>
+        <span class="panel-meta" id="inv-meta"></span>
+      </div>
+      <svg id="chart-inv" class="chart-sm"></svg>
+    </div>
+  </div>
+
+  <div class="grid-2-eq">
+    <div class="panel">
+      <div class="panel-head">
+        <h2 class="panel-title">Toxicity Score vs Effective Spread (Ticks)</h2>
+        <div class="legend">
+          <span><i class="swatch" style="background:#b91c1c"></i>toxicity (0-1)</span>
+          <span><i class="swatch" style="background:#1d4ed8"></i>spread (ticks)</span>
+        </div>
+      </div>
+      <svg id="chart-tox" class="chart-sm"></svg>
+    </div>
+
+    <div class="panel">
+      <div class="panel-head">
+        <h2 class="panel-title">Runtime Invariant Verification</h2>
+        <span class="badge" id="inv-overall">-</span>
+      </div>
+      <table>
+        <thead>
+          <tr>
+            <th>Invariant</th>
+            <th>Status</th>
+            <th>Observed Evidence</th>
+          </tr>
+        </thead>
+        <tbody id="inv-body"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="panel" id="bench-panel" style="display:none">
+    <div class="panel-head">
+      <h2 class="panel-title">Multi-Regime Out-of-Sample Benchmark Matrix</h2>
+      <span class="panel-meta" id="bench-meta"></span>
+    </div>
+    <table>
+      <thead>
+        <tr>
+          <th>Regime</th>
+          <th class="num">AMMA Wins</th>
+          <th class="num">Invariants</th>
+          <th class="num">AMMA Avg PnL</th>
+          <th class="num">Vanilla AS</th>
+          <th class="num">Naive MM</th>
+          <th class="num">Undercutter</th>
+        </tr>
+      </thead>
+      <tbody id="bench-body"></tbody>
+    </table>
+  </div>
+
+  <div class="grid-2-eq">
+    <div class="panel">
+      <div class="panel-head">
+        <h2 class="panel-title">Final Limit Order Book Depth</h2>
+        <span class="panel-meta" id="book-meta"></span>
+      </div>
+      <div class="book-grid">
+        <table>
+          <thead><tr><th class="num">Bid Qty</th><th class="num">Bid Px</th></tr></thead>
+          <tbody id="book-bids"></tbody>
+        </table>
+        <table>
+          <thead><tr><th class="num">Ask Px</th><th class="num">Ask Qty</th></tr></thead>
+          <tbody id="book-asks"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-head">
+        <h2 class="panel-title">Recent Execution Blotter (Last 25 Fills)</h2>
+      </div>
+      <div style="max-height:220px; overflow-y:auto">
+        <table>
+          <thead>
+            <tr>
+              <th class="num">ID</th>
+              <th class="num">Step</th>
+              <th>Side</th>
+              <th class="num">Price</th>
+              <th class="num">Qty</th>
+              <th>Maker</th>
+              <th>Taker</th>
+            </tr>
+          </thead>
+          <tbody id="fills-body"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const COLORS = {
+  amma: "#1d4ed8",
+  vanilla_as: "#059669",
+  naive_mm: "#b45309",
+  undercutter: "#dc2626",
+};
+
+const REGIME_SHADE = {
+  normal: "transparent",
+  toxic_informed: "rgba(220, 38, 38, 0.06)",
+  spoofing_predatory: "rgba(180, 83, 9, 0.07)",
+  flash_crash: "rgba(153, 27, 27, 0.11)",
+};
+
+function fmt(n, d = 2) {
+  return Number(n).toFixed(d);
+}
+
+function drawLineChart(svgId, seriesList, opts = {}) {
+  const svg = document.getElementById(svgId);
+  const W = svg.clientWidth || 620;
+  const H = svg.clientHeight || 200;
+  const pad = { l: 50, r: 14, t: 12, b: 22 };
+  const iw = W - pad.l - pad.r;
+  const ih = H - pad.t - pad.b;
+
+  const allVals = [];
+  for (const s of seriesList) {
+    for (const v of s.data) {
+      if (v !== null && v !== undefined && Number.isFinite(v)) allVals.push(v);
+    }
+  }
+  if (opts.extraBounds) {
+    for (const b of opts.extraBounds) allVals.push(b);
+  }
+  if (allVals.length === 0) {
+    svg.innerHTML = "";
+    return;
+  }
+
+  let minY = Math.min(...allVals);
+  let maxY = Math.max(...allVals);
+  if (Math.abs(maxY - minY) < 1e-6) {
+    minY -= 1;
+    maxY += 1;
+  } else {
+    const m = (maxY - minY) * 0.06;
+    minY -= m;
+    maxY += m;
+  }
+
+  const n = seriesList[0].data.length;
+  const xOf = (i) => pad.l + (i / Math.max(1, n - 1)) * iw;
+  const yOf = (v) => pad.t + ih - ((v - minY) / (maxY - minY)) * ih;
+
+  let html = "";
+
+  // Regime background shading
+  if (opts.regimes && opts.regimes.length === n) {
+    let start = 0;
+    for (let i = 1; i <= n; i++) {
+      if (i === n || opts.regimes[i] !== opts.regimes[start]) {
+        const fill = REGIME_SHADE[opts.regimes[start]] || "transparent";
+        if (fill !== "transparent") {
+          const x1 = xOf(start);
+          const x2 = xOf(i - 1);
+          html += `<rect x="${x1.toFixed(1)}" y="${pad.t}" width="${Math.max(1, x2 - x1).toFixed(1)}" height="${ih}" fill="${fill}" />`;
+        }
+        start = i;
+      }
+    }
+  }
+
+  // Horizontal grid + Y labels
+  for (let g = 0; g <= 4; g++) {
+    const val = minY + ((maxY - minY) * g) / 4;
+    const y = yOf(val);
+    html += `<line x1="${pad.l}" y1="${y.toFixed(1)}" x2="${W - pad.r}" y2="${y.toFixed(1)}" stroke="#eef0f4" stroke-width="1" />`;
+    html += `<text x="${pad.l - 6}" y="${(y + 3).toFixed(1)}" text-anchor="end" font-family="monospace" font-size="10" fill="#6b7280">${val.toFixed(opts.yDec ?? 1)}</text>`;
+  }
+
+  // Optional zero / reference lines
+  if (opts.zeroLine && minY < 0 && maxY > 0) {
+    const y0 = yOf(0);
+    html += `<line x1="${pad.l}" y1="${y0.toFixed(1)}" x2="${W - pad.r}" y2="${y0.toFixed(1)}" stroke="#94a3b8" stroke-dasharray="3,3" stroke-width="1" />`;
+  }
+  if (opts.hLines) {
+    for (const hl of opts.hLines) {
+      const yh = yOf(hl.val);
+      html += `<line x1="${pad.l}" y1="${yh.toFixed(1)}" x2="${W - pad.r}" y2="${yh.toFixed(1)}" stroke="${hl.color}" stroke-dasharray="4,3" stroke-width="1" />`;
+    }
+  }
+
+  // Series paths (decimate if > 600 points for crisp SVG speed)
+  const stride = Math.max(1, Math.floor(n / 600));
+  for (const s of seriesList) {
+    let d = "";
+    let started = false;
+    for (let i = 0; i < n; i += stride) {
+      const v = s.data[i];
+      if (v === null || v === undefined || !Number.isFinite(v)) {
+        started = false;
+        continue;
+      }
+      const cmd = started ? "L" : "M";
+      d += `${cmd}${xOf(i).toFixed(1)},${yOf(v).toFixed(1)} `;
+      started = true;
+    }
+    if (n - 1 > 0 && s.data[n - 1] !== null && s.data[n - 1] !== undefined) {
+      d += `L${xOf(n - 1).toFixed(1)},${yOf(s.data[n - 1]).toFixed(1)}`;
+    }
+    html += `<path d="${d}" fill="none" stroke="${s.color}" stroke-width="${s.width || 1.5}" />`;
+  }
+
+  svg.innerHTML = html;
+  return { pad, iw, ih, n };
+}
+
+function renderData(data) {
+  const amma = data.leaderboard.find((m) => m.agent_id === "amma") || data.leaderboard[0];
+  document.getElementById("header-meta").textContent =
+    `regime=${data.config.regime} | steps=${data.config.steps} | seed=${data.config.seed}`;
+
+  const pnlEl = document.getElementById("kpi-pnl");
+  pnlEl.textContent = (amma.net_pnl >= 0 ? "+" : "") + fmt(amma.net_pnl);
+  pnlEl.className = "k-val " + (amma.net_pnl >= 0 ? "pos" : "neg");
+
+  const shEl = document.getElementById("kpi-sharpe");
+  shEl.textContent = fmt(amma.sharpe_ratio);
+  shEl.className = "k-val " + (amma.sharpe_ratio >= 0 ? "pos" : "neg");
+
+  document.getElementById("kpi-dd").textContent = fmt(amma.max_drawdown);
+  document.getElementById("kpi-fills").textContent = amma.total_fills;
+  document.getElementById("kpi-mo").textContent = fmt(amma.markout_5_ticks, 3);
+  document.getElementById("kpi-lat").textContent = `${fmt(amma.p99_latency_us, 1)} us`;
+
+  // Leaderboard
+  document.getElementById("lb-meta").textContent = `${data.leaderboard.length} competing MMs`;
+  document.getElementById("lb-body").innerHTML = data.leaderboard
+    .map((m, idx) => `
+      <tr style="${m.agent_id === 'amma' ? 'background:#f8fafc;font-weight:600' : ''}">
+        <td>${idx + 1}</td>
+        <td class="mono">${m.agent_id}</td>
+        <td class="num ${m.net_pnl >= 0 ? 'pos' : 'neg'}">${m.net_pnl >= 0 ? '+' : ''}${fmt(m.net_pnl)}</td>
+        <td class="num">${fmt(m.sharpe_ratio)}</td>
+        <td class="num">${fmt(m.max_drawdown)}</td>
+        <td class="num">${m.total_fills}</td>
+        <td class="num">${m.max_abs_inventory}</td>
+        <td class="num">${fmt(m.markout_5_ticks, 3)}</td>
+        <td class="num">${fmt(m.p99_latency_us, 1)}</td>
+      </tr>
+    `).join("");
+
+  // Equity chart + hover
+  const eqOrder = ["amma", "vanilla_as", "naive_mm", "undercutter"];
+  const eqSeries = eqOrder
+    .filter((id) => data.series.equities[id])
+    .map((id) => ({ id, data: data.series.equities[id], color: COLORS[id], width: id === "amma" ? 2.0 : 1.3 }));
+  const eqMeta = drawLineChart("chart-equity", eqSeries, { regimes: data.series.regimes, zeroLine: true });
+
+  const eqSvg = document.getElementById("chart-equity");
+  eqSvg.onmousemove = (ev) => {
+    if (!eqMeta) return;
+    const rect = eqSvg.getBoundingClientRect();
+    const rx = ev.clientX - rect.left - eqMeta.pad.l;
+    const frac = Math.max(0, Math.min(1, rx / eqMeta.iw));
+    const idx = Math.round(frac * (eqMeta.n - 1));
+    const parts = eqOrder.map((id) => `${id}: ${fmt(data.series.equities[id][idx])}`);
+    document.getElementById("hover-equity").textContent =
+      `Step ${idx} (${data.series.regimes[idx]}) | ` + parts.join(" | ");
+  };
+
+  // Quotes chart
+  drawLineChart("chart-quotes", [
+    { data: data.series.amma.bid, color: "#15803d", width: 1.0 },
+    { data: data.series.amma.ask, color: "#b91c1c", width: 1.0 },
+    { data: data.series.mid, color: "#111827", width: 1.5 },
+  ], { regimes: data.series.regimes, yDec: 2 });
+
+  // Inventory chart
+  const qMax = data.config.max_inventory;
+  document.getElementById("inv-meta").textContent = `bounds: [-${qMax}, +${qMax}]`;
+  drawLineChart("chart-inv", [
+    { data: data.series.amma.inventory, color: "#1d4ed8", width: 1.6 },
+  ], {
+    regimes: data.series.regimes,
+    zeroLine: true,
+    extraBounds: [-qMax, qMax],
+    hLines: [
+      { val: qMax, color: "#dc2626" },
+      { val: -qMax, color: "#dc2626" },
+    ],
+    yDec: 0,
+  });
+
+  // Toxicity & spread chart (scale toxicity x25 on same axis or plot spread/25)
+  const scaledTox = data.series.amma.toxicity.map((t) => t * 25.0);
+  drawLineChart("chart-tox", [
+    { data: data.series.amma.spread_ticks, color: "#1d4ed8", width: 1.3 },
+    { data: scaledTox, color: "#b91c1c", width: 1.4 },
+  ], { regimes: data.series.regimes, yDec: 1 });
+
+  // Invariants
+  const invOv = document.getElementById("inv-overall");
+  invOv.textContent = data.invariants.passed ? "ALL PASSED" : "FAILED";
+  invOv.className = "badge " + (data.invariants.passed ? "badge-pass" : "badge-fail");
+  document.getElementById("inv-body").innerHTML = Object.entries(data.invariants.checks)
+    .map(([name, ok]) => `
+      <tr>
+        <td class="mono">${name}</td>
+        <td><span class="badge ${ok ? 'badge-pass' : 'badge-fail'}">${ok ? 'PASS' : 'FAIL'}</span></td>
+        <td class="mono">${data.invariants.details[name]}</td>
+      </tr>
+    `).join("");
+
+  // Book depth
+  document.getElementById("book-meta").textContent =
+    `mid=${fmt(data.final_book.mid_price, 2)} | micro=${fmt(data.final_book.microprice, 3)} | spread=${data.final_book.spread_ticks}t`;
+  document.getElementById("book-bids").innerHTML = data.final_book.bids
+    .map((l) => `<tr><td class="num">${l.qty}</td><td class="num pos">${fmt(l.price, 2)}</td></tr>`)
+    .join("");
+  document.getElementById("book-asks").innerHTML = data.final_book.asks
+    .map((l) => `<tr><td class="num neg">${fmt(l.price, 2)}</td><td class="num">${l.qty}</td></tr>`)
+    .join("");
+
+  // Recent fills
+  document.getElementById("fills-body").innerHTML = data.recent_fills
+    .map((f) => `
+      <tr>
+        <td class="num">${f.trade_id}</td>
+        <td class="num">${f.step}</td>
+        <td class="mono ${f.side === 'BUY' ? 'pos' : 'neg'}">${f.side}</td>
+        <td class="num">${fmt(f.price, 2)}</td>
+        <td class="num">${f.qty}</td>
+        <td class="mono">${f.maker}</td>
+        <td class="mono">${f.taker}</td>
+      </tr>
+    `).join("");
+}
+
+async function runTournament() {
+  const btn = document.getElementById("btn-run");
+  const status = document.getElementById("status-line");
+  btn.disabled = true;
+  status.textContent = "Running LOB simulation...";
+  const t0 = performance.now();
+  try {
+    const resp = await fetch("/api/tournament", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        regime: document.getElementById("regime").value,
+        steps: parseInt(document.getElementById("steps").value, 10),
+        seed: parseInt(document.getElementById("seed").value, 10),
+        max_inventory: parseInt(document.getElementById("max_inv").value, 10),
+        toxicity_sensitivity: parseFloat(document.getElementById("tox_sens").value),
+      }),
+    });
+    const data = await resp.json();
+    window.__lastData = data;
+    renderData(data);
+    status.textContent = `Completed in ${(performance.now() - t0).toFixed(0)} ms`;
+  } catch (err) {
+    status.textContent = `Error: ${err.message}`;
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+async function runBenchmark() {
+  const btn = document.getElementById("btn-bench");
+  const status = document.getElementById("status-line");
+  btn.disabled = true;
+  status.textContent = "Running 5 regimes x 5 seeds benchmark...";
+  const t0 = performance.now();
+  try {
+    const resp = await fetch("/api/benchmark", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ steps: 800, seed: 100, seeds: 5 }),
+    });
+    const data = await resp.json();
+    document.getElementById("bench-panel").style.display = "block";
+    document.getElementById("bench-meta").textContent =
+      `seeds ${data.seeds[0]}..${data.seeds[data.seeds.length - 1]} (${data.steps} steps each) · ${(performance.now() - t0).toFixed(0)} ms`;
+    document.getElementById("bench-body").innerHTML = data.results
+      .map((r) => `
+        <tr>
+          <td class="mono">${r.regime}</td>
+          <td class="num">${r.amma_wins} / ${r.total_runs}</td>
+          <td class="num">${r.invariants_passed} / ${r.total_runs}</td>
+          <td class="num ${r.avg_pnl.amma >= 0 ? 'pos' : 'neg'}">${fmt(r.avg_pnl.amma)}</td>
+          <td class="num ${r.avg_pnl.vanilla_as >= 0 ? 'pos' : 'neg'}">${fmt(r.avg_pnl.vanilla_as)}</td>
+          <td class="num ${r.avg_pnl.naive_mm >= 0 ? 'pos' : 'neg'}">${fmt(r.avg_pnl.naive_mm)}</td>
+          <td class="num ${r.avg_pnl.undercutter >= 0 ? 'pos' : 'neg'}">${fmt(r.avg_pnl.undercutter)}</td>
+        </tr>
+      `).join("");
+    status.textContent = `Benchmark completed in ${(performance.now() - t0).toFixed(0)} ms`;
+  } catch (err) {
+    status.textContent = `Benchmark error: ${err.message}`;
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+document.getElementById("sim-form").addEventListener("submit", (e) => {
+  e.preventDefault();
+  runTournament();
+});
+document.getElementById("btn-rand").addEventListener("click", () => {
+  document.getElementById("seed").value = Math.floor(Math.random() * 10000) + 1;
+  runTournament();
+});
+document.getElementById("btn-bench").addEventListener("click", runBenchmark);
+window.addEventListener("resize", () => {
+  if (window.__lastData) renderData(window.__lastData);
+});
+window.addEventListener("DOMContentLoaded", runTournament);
+</script>
+</body>
+</html>
