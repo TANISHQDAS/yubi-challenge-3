@@ -6,16 +6,16 @@ Target Commit Hash: [Frozen Target Commit SHA]
 
 ## 1. Problem Definition
 
-Market makers quote two-sided liquidity (`bid`, `ask`) to capture bid-ask spread from uninformed flow. Their core vulnerability is **adverse selection**: informed traders, predatory spoofers, and crash waves snipe stale quotes ahead of price moves, leaving naive quoters with toxic inventory. The objective is an automated market maker that executes profitable quoting strategies in calm and mixed regimes while maintaining invariant safety and resilience under adversarial order flow in a head-to-head tournament.
+Market makers quote two-sided liquidity (`bid`, `ask`) to earn the spread from uninformed flow. Their primary failure mode is **adverse selection**: informed traders, spoofers, and crash waves snipe stale quotes ahead of price moves, leaving naive quoters with toxic inventory. We architect an automated market maker that executes profitable quoting in calm/mixed regimes while staying invariant-safe and resilient under adversarial order flow in a head-to-head tournament.
 
 ## 2. Solution Approach with usecase
 
-**User Flow:** Run the one-command tournament (`uv run mm-agent run`) or launch the interactive workbench (`uv run mm-agent serve`).
-1. Select regime (`normal`, `toxic_informed`, `spoofing_predatory`, `flash_crash`, or `multi_regime`), seed, steps, and risk limits (`Q_max`, `max_drawdown`).
-2. The `LimitOrderBook` streams observable snapshots and fills to four competing agents (`amma`, `vanilla_as`, `naive_mm`, `undercutter`) with zero lookahead.
-3. Alternatively, launch **Live Arena** to step tick-by-tick and inject adversarial orders (`Toxic Buy/Sell`, `Spoof Bid/Ask`, `Crash Wave`), or query `POST /api/agent/quote` directly.
+**User Flow:** Run `uv run mm-agent run` for batch evaluation or `uv run mm-agent serve` for the web workbench.
+1. Select regime (`normal`, `toxic_informed`, `spoofing_predatory`, `flash_crash`, `multi_regime`), seed, steps, and risk limits (`Q_max`, `max_drawdown`).
+2. `LimitOrderBook` streams observable snapshots/fills to four agents (`amma`, `vanilla_as`, `naive_mm`, `undercutter`) with zero lookahead.
+3. Launch **Live Arena** to step tick-by-tick and inject adversarial orders (`Toxic Buy/Sell`, `Spoof Bid/Ask`, `Crash Wave`), or call `POST /api/agent/quote`.
 
-**Decision Trade-Off:** We chose causal microstructure estimators paired with analytical Avellaneda-Stoikov control over black-box RL, guaranteeing deterministic sub-100 us decisions, zero training overfitting, and explicit risk bounds.
+**Decision Trade-Off:** Causal microstructure estimators with analytical Avellaneda-Stoikov control replace black-box RL, yielding deterministic sub-100 us decisions, zero overfitting, and explicit risk bounds.
 
 ## 3. User Interface Design wherever applicable
 
