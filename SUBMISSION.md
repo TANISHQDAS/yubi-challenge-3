@@ -1,8 +1,8 @@
 Submission Header: Problem 3 – Adversarial Market-Making Agent
-Candidate Name: [Candidate Full Name]
-Institution & Roll Identifier: [College Name | Roll Number]
-GitHub Repository Link: [Public GitHub Repository URL]
-Target Commit Hash: [Frozen Target Commit SHA]
+Candidate Name: Tanishq Das
+Institution & Roll Identifier: VIT Bhopal | 23BAI10587
+GitHub Repository Link: https://github.com/TANISHQDAS/yubi-challenge-3
+Target Commit Hash: a8b59776c234223c5724b9508b4039553b6e1557 (code freeze; see HEAD)
 
 ## 1. Problem Definition
 
